@@ -10,6 +10,29 @@ const tradeTypes = [
 ];
 
 extension LedgerRules on Society {
+  void checkPartyBalance(
+    int year,
+    String ledger,
+    String date,
+    int delta,
+    bool vendor,
+  ) {
+    final sign = vendor ? -1 : 1;
+    if (delta * sign >= 0) return;
+    // A later invoice must not hide an interim overpayment.
+    final changes = <String, int>{date: delta};
+    for (final row in books(year)) {
+      if (!row.lines.containsKey(ledger)) continue;
+      final day = row.date.compareTo(date) < 0 ? date : row.date;
+      changes[day] = (changes[day] ?? 0) + row.lines[ledger]!;
+    }
+    var balance = 0;
+    for (final day in changes.keys.toList()..sort()) {
+      balance += changes[day]!;
+      require(balance * sign >= 0, 'Exceeds open party balance on $day');
+    }
+  }
+
   String nature(String key) {
     if (banks.contains(key) || key == debt || key.startsWith('Customer / ')) {
       return 'Assets';
@@ -32,7 +55,7 @@ extension LedgerRules on Society {
     return group ?? 'Liabilities';
   }
 
-  void postLines(int year, PostLines cmd) {
+  bool postedLines(int year, PostLines cmd) {
     final type = cmd.type, ref = cmd.reference.trim();
     require(
       ref.isNotEmpty && cmd.lines.isNotEmpty,
@@ -52,8 +75,15 @@ extension LedgerRules on Society {
         previous.details['payload'] == signature,
         'Reference already used',
       );
-      return;
+      return true;
     }
+    return false;
+  }
+
+  void postLines(int year, PostLines cmd) {
+    if (postedLines(year, cmd)) return;
+    final type = cmd.type, ref = cmd.reference.trim();
+    final signature = jsonEncode([cmd.date, cmd.memo, cmd.lines]);
     final lines = Map.of(cmd.lines);
     require(
       lines.keys.every(accounts.contains) &&
@@ -82,12 +112,7 @@ extension LedgerRules on Society {
       );
       final total = lines.values.fold<int>(0, (a, b) => a + b);
       if (settlement || type == 'Sales credit') {
-        final outstanding = trial(year, asOf: cmd.date)[ledger] ?? 0;
-        require(
-          outstanding * sign >= total.abs() &&
-              (trial(year)[ledger] ?? 0) * sign >= total.abs(),
-          'Exceeds open party balance',
-        );
+        checkPartyBalance(year, ledger, cmd.date, -total, vendor);
       }
       lines[ledger] = -total;
     }

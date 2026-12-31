@@ -11,7 +11,7 @@ class Dashboard extends StatelessWidget {
         .where((v) => v.type == 'Bill')
         .fold<int>(0, (n, v) => n + v.amount);
     final collected = books
-        .where((v) => v.type == 'Receipt' || v.type == 'Reversal')
+        .where((v) => v.registerType == 'Receipt')
         .fold<int>(0, (n, v) => n - (v.lines[debt] ?? 0));
     final cards = [
       (

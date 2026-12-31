@@ -7,6 +7,78 @@ void main() {
   late Society s;
   void post(Command c) => s.apply(2026, c);
   setUp(() => s = cedar());
+  test('PUR-03 PUR-04 dated correction, settlement guard and retry', () {
+    post(const Save('Vendors', {'Name': 'Supplier'}));
+    PostLines buy(String ref, String date) => PostLines(
+      'Purchase entry',
+      date,
+      ref,
+      {'General expense': 50000},
+      party: 'Supplier',
+    );
+    final purchase = buy('P1', '2026-04-01');
+    post(purchase);
+    final revision = s.revision;
+    post(purchase);
+    expect(s.revision, revision);
+    post(
+      PostLines('Vendor payment', '2026-04-05', 'V1', {
+        'Cash': -50000,
+      }, party: 'Supplier'),
+    );
+    post(buy('P2', '2026-04-10'));
+    expect(
+      () => post(const Reverse(1, date: '2026-04-02', reason: 'Bad invoice')),
+      throwsStateError,
+    );
+    expect(s.journal.length, 3);
+    post(const Reverse(2, date: '2026-04-05', reason: 'Cancelled'));
+    post(const Reverse(1, date: '2026-04-06', reason: 'Correction'));
+    expect(s.journal.last.registerType, 'Purchase entry');
+    expect(s.journal.last.reverses(s.journal.first), true);
+    expect(s.trial(2026, asOf: '2026-04-05')['Vendor / Supplier'], -50000);
+    expect(s.trial(2026, asOf: '2026-04-06')['Vendor / Supplier'], 0);
+    expect(() => post(const Reverse(1)), throwsStateError);
+    expect(() => post(const Reverse(4)), throwsStateError);
+    expect(s.journal.first.amount, 50000);
+  });
+  test('PAY-01 JRN-01 SAL-02 reversal without changing member dues', () {
+    post(const Generate(4));
+    post(
+      const Transfer(
+        'Payment',
+        '2026-04-02',
+        'General expense',
+        'Cash',
+        50000,
+        'Repair',
+      ),
+    );
+    expect(s.trial(2026)['Cash'], -50000);
+    expect(s.trial(2026)[debt], 1200000);
+    post(const Reverse(5, reason: 'Cancelled'));
+    post(
+      PostLines('Journal', '2026-04-03', 'J1', {
+        'General expense': 15000,
+        'Cash': -15000,
+      }),
+    );
+    post(const Reverse(7, reason: 'Correction'));
+    expect(s.trial(2026)['Cash'], 0);
+    expect(s.trial(2026)['General expense'], 0);
+    post(const Save('Customers', {'Name': 'Buyer'}));
+    post(
+      PostLines('Sale', '2026-04-03', 'S1', {
+        'Other income': -10000,
+        'Water': -5000,
+      }, party: 'Buyer'),
+    );
+    expect(s.trial(2026)['Customer / Buyer'], 15000);
+    post(const Reverse(9, reason: 'Cancelled'));
+    expect(s.trial(2026)['Customer / Buyer'], 0);
+    expect(s.trial(2026)[debt], 1200000);
+    expect(s.journal.where((v) => v.registerType == 'Receipt'), isEmpty);
+  });
   test('SAL-01 SAL-02 SAL-03 PUR-01 PUR-02 PUR-03 PUR-04 linked trade', () {
     post(const Save('Customers', {'Name': 'Test buyer'}));
     post(const Save('Vendors', {'Name': 'Test vendor'}));

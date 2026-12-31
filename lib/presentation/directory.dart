@@ -3,7 +3,7 @@ part of 'ui.dart';
 const side = Color(0xff1a233a),
     accent = Color(0xff5489f6),
     ink = Color(0xff465e78);
-const menuItems = <String, (IconData, List<String>)>{
+final menuItems = <String, (IconData, List<String>)>{
   'Society': (
     Icons.maps_home_work,
     [
@@ -18,7 +18,13 @@ const menuItems = <String, (IconData, List<String>)>{
   'Banking': (Icons.account_balance, ['Bank Accounts']),
   'Billing': (
     Icons.note_add,
-    ['Opening Balance- Member', charge, allocation, 'Bill Generation'],
+    [
+      'Opening Balance- Member',
+      charge,
+      allocation,
+      'Bill Generation',
+      'Bill Reminder',
+    ],
   ),
   'Sales': (
     Icons.request_quote,
@@ -67,6 +73,8 @@ const menuItems = <String, (IconData, List<String>)>{
       'Member Ledger',
       'Bank & Cash',
       'Bill Register',
+      'Charge Item Register',
+      ...managementReports.keys,
       'Receipt Register',
       'Payment Register',
       'Sales Register',

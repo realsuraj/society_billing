@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:society_desk/data/local.dart';
 import 'package:society_desk/domain/society.dart';
@@ -23,6 +25,71 @@ void main() {
   }
 
   setUp(() => s = cedar());
+  test('CFG-05 posted policy and amounts survive rate changes', () {
+    s.apply(2026, const Generate(4));
+    final posted = jsonEncode(s.journal);
+    final item = s.list(charge).firstWhere((e) => e.name == 'Maintenance');
+    put(charge, {...item.fields, 'Rate': '2600'}, item.id);
+    rules({'Annual interest %': '15'});
+    expect(jsonEncode(s.journal), posted);
+    expect(s.trial(2026)[debt], 1200000);
+    final next = s.preview(2026, 5).first;
+    expect(next.amount, 310000);
+    expect(jsonDecode(next.details['policy']!)['Annual interest %'], '15');
+  });
+  test('BILL-05 BILL-06 monthly readings remain separate', () {
+    add(
+      'Meter',
+      '10',
+      link: {'Previous': '100', 'Current': '115', 'Period': '2026-04'},
+    );
+    const reading = {
+      'Charge': 'Meter',
+      'Flat': 'A202',
+      'Previous': '115',
+      'Current': '125',
+      'Period': '2026-05',
+    };
+    put(allocation, reading);
+    expect(() => put(allocation, reading), throwsStateError);
+    expect(
+      () => put(allocation, {...reading, 'Period': '2026-06', 'Current': '10'}),
+      throwsStateError,
+    );
+    expect(s.preview(2026, 4).last.lines['Meter'], -15000);
+    expect(s.preview(2026, 5).last.lines['Meter'], -10000);
+    final head = s.list(charge).last;
+    expect(
+      () => put(charge, {...head.fields, 'Basis': 'Fixed'}, head.id),
+      throwsStateError,
+    );
+  });
+  test('BILL-11 BILL-13 annual and half-yearly, grace and exact rate', () {
+    for (final (cycle, total) in [
+      ('Annual', 3600000),
+      ('Half-yearly', 1800000),
+    ]) {
+      rules({'Frequency': cycle});
+      expect(s.preview(2026, 4).first.amount, total);
+    }
+    rules({
+      'Frequency': 'Monthly',
+      'Annual interest %': '21',
+      'Grace days': '2',
+    });
+    s.apply(2026, const Generate(4));
+    final saved = Society.read(jsonDecode(jsonEncode(s)));
+    final cfg = saved.list(policy).single.fields;
+    int interest(String date) => saved.simpleInterest(
+      saved.journal.first,
+      date,
+      paise(cfg['Annual interest %']!),
+      int.parse(cfg['Grace days']!),
+    );
+    expect(interest('2026-04-15'), 0);
+    expect(interest('2026-04-18'), 0);
+    expect(interest('2026-04-19'), 173);
+  });
   test('SOC-11 QA-010 effective owners and frozen April', () {
     put(owner, {'Name': 'Next', 'Flat': 'A101', 'Start date': '2026-05-01'});
     s.apply(2026, const Generate(4));

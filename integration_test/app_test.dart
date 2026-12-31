@@ -24,7 +24,24 @@ void main() {
     await t.pumpWidget(Desk(w));
     await t.pumpAndSettle();
     Future<void> tap(String text) async {
-      final target = find.text(text).last;
+      final matches = find.text(text);
+      if (matches.evaluate().isEmpty) {
+        for (final state
+            in t.stateList<ScrollableState>(find.byType(Scrollable)).toList()) {
+          if (state.position.axis == Axis.vertical) {
+            state.position.jumpTo(state.position.maxScrollExtent);
+            await t.pumpAndSettle();
+            if (matches.evaluate().isNotEmpty) break;
+          }
+        }
+      }
+      expect(
+        matches,
+        findsWidgets,
+        reason:
+            'Looking for $text in ${t.widgetList<Text>(find.byType(Text)).map((v) => v.data)}',
+      );
+      final target = matches.last;
       await t.ensureVisible(target);
       await t.pumpAndSettle();
       await t.tap(target);

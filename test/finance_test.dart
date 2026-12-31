@@ -26,6 +26,16 @@ void main() {
     expect(b.amount, 300000);
     expect(() => b.lines[debt] = 0, throwsUnsupportedError);
   });
+  test('REC-06 FIFO can exhaust a receipt before the selected bill', () {
+    post(const Generate(4));
+    post(const Generate(5));
+    post(const Receive(5, 100000, 'Cash', '2026-05-05', oldestFirst: true));
+    expect(s.balance(s.journal.first), 200000);
+    expect(s.balance(s.journal[4]), 300000);
+    post(const Reverse(9));
+    expect(s.balance(s.journal.first), 300000);
+    expect(s.balance(s.journal[4]), 300000);
+  });
   test('REC-06 split and reverse', () {
     post(const Generate(4));
     post(const Generate(5));

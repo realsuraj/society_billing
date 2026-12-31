@@ -52,7 +52,9 @@ extension MasterRules on Society {
           (e) =>
               k == policy ||
               same(e) &&
-                  (k != allocation || sameUnit(e)) &&
+                  (k != allocation ||
+                      (sameUnit(e) &&
+                          (e.fields['Period'] ?? '') == value('Period'))) &&
                   (k != 'Wings' || e.fields['Building'] == f['Building']),
         ),
         'Duplicate $k',
@@ -106,6 +108,12 @@ extension MasterRules on Society {
       case charge:
         needed(['Rate', 'Basis']);
         require(
+          old == null ||
+              old.fields['Basis'] == f['Basis'] ||
+              !list(allocation).any((row) => row.fields['Charge'] == item.name),
+          'Create a new charge to change an allocated calculation basis',
+        );
+        require(
           bases.contains(f['Basis']) && paise(value('Rate')) > 0,
           'Choose a valid basis and positive rate',
         );
@@ -124,6 +132,11 @@ extension MasterRules on Society {
           require(
             RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch(value('Period')),
             'Period must be YYYY-MM',
+          );
+        } else {
+          require(
+            value('Period').isEmpty,
+            'Use start and end dates for recurring charges',
           );
         }
         if (method == 'Meter') {

@@ -10,6 +10,7 @@ part 'records.dart';
 part 'finance.dart';
 part 'directory.dart';
 part 'dashboard.dart';
+part 'registers.dart';
 
 const navy = Color(0xff142c46),
     blue = Color(0xff245fe5),

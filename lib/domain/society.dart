@@ -50,11 +50,17 @@ class Voucher {
   }
   bool get payable =>
       type == 'Bill' || (type == 'Opening' && (lines[debt] ?? 0) > 0);
+  String get registerType =>
+      type == 'Reversal' ? details['originalType'] ?? 'Receipt' : type;
+  bool reverses(Voucher original) =>
+      type == 'Reversal' &&
+      (details['original'] == '${original.number}' ||
+          memo == '${original.type} #${original.number}');
   int appliedTo(int number) {
     final split = details['apply:$number'];
-    return split == null
-        ? (invoice == number ? (lines[debt] ?? 0) : 0)
-        : int.parse(split);
+    if (split != null) return int.parse(split);
+    if (details.keys.any((key) => key.startsWith('apply:'))) return 0;
+    return invoice == number ? (lines[debt] ?? 0) : 0;
   }
 
   int get amount => lines.values.where((n) => n > 0).fold(0, (a, b) => a + b);

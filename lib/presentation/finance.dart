@@ -171,21 +171,31 @@ Widget tile(BuildContext c, Voucher v, {String? asOf}) {
 
 class Report extends StatefulWidget {
   final String title;
-  final String? unit;
-  const Report(this.title, {super.key, this.unit});
+  final String? unit, initialCutoff;
+  const Report(this.title, {super.key, this.unit, this.initialCutoff});
   @override
   State<Report> createState() => _ReportState();
 }
 
 class _ReportState extends State<Report> {
   String query = '';
-  String? asOf;
+  late String? asOf = widget.initialCutoff;
   @override
   Widget build(BuildContext context) {
     final w = model(context);
     final s = w.current;
     final title = widget.title;
     final books = s.books(w.year, asOf: asOf);
+    final items = [
+      if (title == 'Charge Item Register')
+        for (final bill in books.where((v) => v.type == 'Bill'))
+          for (final line in bill.lines.entries)
+            if (line.key != debt &&
+                '${bill.unit} ${bill.date} ${line.key}'.toLowerCase().contains(
+                  query.toLowerCase(),
+                ))
+              (bill, line.key, -line.value),
+    ];
     final trial = s.trial(w.year, asOf: asOf);
     final outstanding = trial[debt] ?? 0;
     final banks = ['Cash', ...s.list('Bank Accounts').map((e) => e.name)];
@@ -197,8 +207,7 @@ class _ReportState extends State<Report> {
                   .toLowerCase()
                   .contains(query.toLowerCase()) &&
               switch (title) {
-                'Receipt Register' =>
-                  v.type == 'Receipt' || v.type == 'Reversal',
+                'Receipt Register' => v.registerType == 'Receipt',
                 'Opening balances' => v.type == 'Opening',
                 'Notes Register' => v.type.endsWith('Note'),
                 'Receipts & Payments' => v.lines.keys.any(banks.contains),
@@ -206,12 +215,12 @@ class _ReportState extends State<Report> {
                   'Sale',
                   'Customer receipt',
                   'Sales credit',
-                ].contains(v.type),
+                ].contains(v.registerType),
                 'Purchase Register' => [
                   'Purchase entry',
                   'Vendor payment',
-                ].contains(v.type),
-                'Payment Register' => v.type == 'Payment',
+                ].contains(v.registerType),
+                'Payment Register' => v.registerType == 'Payment',
                 'Record Receipt' || 'Member Outstanding' =>
                   v.payable && s.balance(v, asOf: asOf) > 0,
                 'Bill Register' => v.type == 'Bill',
@@ -252,7 +261,33 @@ class _ReportState extends State<Report> {
               if (date != null && mounted) setState(() => asOf = iso(date));
             },
           ),
-        if (title == 'Bank Reco') ...[
+        if (title == 'Bill Reminder')
+          ReminderPreview(asOf ?? iso(DateTime(w.year + 1, 3, 31)))
+        else if (managementReports.containsKey(title))
+          ManagementRegister(
+            managementReports[title]!,
+            asOf ?? iso(DateTime(w.year + 1, 3, 31)),
+          )
+        else if (title == 'Charge Item Register') ...[
+          search(
+            'Search charge, flat or date',
+            (value) => setState(() => query = value.trim()),
+          ),
+          summary(
+            '${items.length} posted items',
+            items.fold<int>(0, (n, item) => n + item.$3),
+          ),
+          if (items.isEmpty) const Text('No matching posted charges'),
+          for (final (bill, head, amount) in items)
+            ListTile(
+              title: Text(head),
+              subtitle: Text(
+                '${bill.unit} • ${bill.date} • Bill #${bill.number}',
+              ),
+              trailing: Text(money(amount)),
+              onTap: () => go(context, Document(bill, asOf: asOf)),
+            ),
+        ] else if (title == 'Bank Reco') ...[
           if (banks.length > 1)
             FilledButton(
               onPressed: () => open(context, 'Statement import'),
@@ -511,7 +546,10 @@ class _ReportState extends State<Report> {
                         'No owner',
                   ),
                   trailing: Text(money(s.member(w.year, unit, asOf: asOf))),
-                  onTap: () => go(context, Report('Member Ledger', unit: unit)),
+                  onTap: () => go(
+                    context,
+                    Report('Member Ledger', unit: unit, initialCutoff: asOf),
+                  ),
                 ),
           ],
           if (matches.isEmpty) const Text('No matching transactions'),
@@ -576,10 +614,7 @@ class Document extends StatelessWidget {
               e['last'] >= v.number,
         )
         .firstOrNull;
-    final reversed = rows.any(
-      (entry) =>
-          entry.type == 'Reversal' && entry.memo == 'Receipt #${v.number}',
-    );
+    final reversed = rows.any((entry) => entry.reverses(v));
     final title = '${v.type} #${v.number}';
     return frame(
       context,
@@ -602,7 +637,7 @@ class Document extends StatelessWidget {
           for (final r in rows.where((r) => r.appliedTo(v.number) != 0))
             tile(context, r, asOf: asOf),
         ],
-        if (v.type == 'Receipt' && asOf == null && !s.closed(w.year))
+        if (s.canReverseType(v) && asOf == null && !s.closed(w.year))
           if (reversed)
             heading('Reversed')
           else
@@ -648,7 +683,7 @@ class Document extends StatelessWidget {
                   if (context.mounted) message(context, e);
                 }
               },
-              child: const Text('Reverse receipt'),
+              child: Text('Reverse ${v.type.toLowerCase()}'),
             ),
         gap,
         OutlinedButton.icon(

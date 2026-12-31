@@ -55,9 +55,10 @@ Note: Browser `localStorage` is per-browser demo storage without backend sync or
 
 ## Scope
 
-Desktop navigation follows the supplied screenshots and visible live menu labels. Data and branding are fictional. Member opening balances support debit only. Billing covers monthly fixed, area and per-vehicle rates. Receipts target one invoice. Sales, purchases and notes use basic two-account entries. Bank reconciliation manually marks entries cleared. Year-end provides a review only. Staff and user records do not enforce permissions. Broadcast drafts remain local.
+See [functional results](QA-Results.md) for the 156 case records and [finding retests](BUG-FIX-REPORT.md) for the 33 source findings. The source has changed since earlier release bundles. Build from this checkout to test the fixes.
 
-Production authentication, resident access, complex interest/tax policies, automated closing, statutory exports, bulk imports, external messaging, advanced approvals and a Java service are pending. The document renderer uses built-in PDF fonts. Verify non-Latin names and printing before deployment.
+The local ledger supports signed openings, effective-date billing, oldest-first receipt allocation, member notes, statement matching and dated corrections. Year End Closing is a demonstration. Confirm retained surplus, open items and interest treatment with the accountant before using these rules in production. The reminder screen only previews text.
 
-The desktop widget tests exercise selection, billing preview and society switching at 1100 and 1920 logical pixels. The SQLite test checks totals, rejection of duplicate billing and overpayment, receipt reversal and scope isolation. Android and iOS are scaffolded. Their final layouts and the integration test remain unverified.
+Local users and staff records do not authenticate anyone or restrict society access. Do not deploy this build with personal or financial records. Java authorization, tenant-scoped persistence, approved tax and statutory outputs, backup/restore and delivery integrations are still required.
 
+For a Windows walkthrough with an isolated in-memory database run `flutter test --no-pub integration_test/app_test.dart -d windows -r expanded`. The regular test suite also uses a temporary SQLite file for reopen checks. Neither test path requires production credentials.

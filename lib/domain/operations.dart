@@ -29,6 +29,13 @@ const references = {
 };
 
 extension Operations on Society {
+  bool canReverseType(Voucher v) => [
+    'Receipt',
+    'Journal',
+    'Payment',
+    'Contra',
+    ...tradeTypes,
+  ].contains(v.type);
   Set<String> get banks => {
     'Cash',
     ...list('Bank Accounts').map((e) => e.name),
@@ -86,6 +93,7 @@ extension Operations on Society {
     _ => null,
   };
   bool replay(int year, Command cmd) {
+    if (cmd is PostLines) return postedLines(year, cmd);
     final id = identity(cmd);
     if (id != null) {
       final prior = history
@@ -244,9 +252,14 @@ extension Operations on Society {
                 e.name,
           };
           require(
-            !reserved.any(
-              (n) => n.trim().toLowerCase() == item.name.trim().toLowerCase(),
-            ),
+            !RegExp(
+                  r'^(vendor|customer) / ',
+                  caseSensitive: false,
+                ).hasMatch(item.name) &&
+                !reserved.any(
+                  (n) =>
+                      n.trim().toLowerCase() == item.name.trim().toLowerCase(),
+                ),
             'Account name in use',
           );
         }
@@ -361,20 +374,21 @@ extension Operations on Society {
           ),
         );
       case Reverse(:final number):
-        final r = books(year)
-            .firstWhere((v) => v.type == 'Receipt' && v.number == number);
-        require(
-          !journal.any(
-            (v) => v.type == 'Reversal' && v.memo == 'Receipt #$number',
-          ),
-          'Already reversed',
-        );
+        final r = books(year).firstWhere((v) => v.number == number);
+        require(canReverseType(r), 'This voucher requires an adjustment note');
+        require(!journal.any((v) => v.reverses(r)), 'Already reversed');
         final date = cmd.date ?? r.date;
         checkDate(date);
         require(
           date.compareTo(r.date) >= 0 && cmd.reason.trim().isNotEmpty,
           'Choose a valid reversal date and reason',
         );
+        if (tradeTypes.contains(r.type)) {
+          final vendor = ['Purchase entry', 'Vendor payment'].contains(r.type);
+          final key =
+              "${vendor ? 'Vendor' : 'Customer'} / ${r.details['party']}";
+          checkPartyBalance(year, key, date, -r.lines[key]!, vendor);
+        }
         journal.add(
           Voucher(
             next,
@@ -382,11 +396,14 @@ extension Operations on Society {
             'Reversal',
             date,
             r.unit,
-            'Receipt #$number',
+            '${r.type} #$number',
             r.lines.map((k, n) => MapEntry(k, -n)),
             r.invoice,
             {
               'reason': cmd.reason,
+              'original': '$number',
+              'originalType': r.type,
+              if (r.details.containsKey('party')) 'party': r.details['party']!,
               for (final e in r.details.entries)
                 if (e.key.startsWith('apply:')) e.key: '${-int.parse(e.value)}',
             },
