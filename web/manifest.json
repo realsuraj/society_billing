@@ -1,0 +1,35 @@
+{
+    "name": "Society Desk",
+    "short_name": "Society Desk",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#f2f4f5",
+    "theme_color": "#142c46",
+    "description": "Society Desk web portal hosted at https://login.udiservice.com.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}
