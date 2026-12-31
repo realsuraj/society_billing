@@ -268,6 +268,55 @@ void main() {
       await t.pumpAndSettle();
     }
   });
+  testWidgets('RPT-04 RPT-10 RPT-11 running ledger and reversal filters', (
+    t,
+  ) async {
+    screen(t, 1440);
+    final db = Sandbox();
+    final s = db.society
+      ..apply(2026, const Generate(4))
+      ..apply(2026, const Receive(1, 300000, 'Cash', '2026-04-02'))
+      ..apply(2026, const Receive(2, 150000, 'Cash', '2026-04-02'))
+      ..apply(2026, const Reverse(6, date: '2026-04-03', reason: 'Correction'));
+    final w = Workspace(db)
+      ..societies = [s]
+      ..select(s);
+    await t.pumpWidget(Desk(w));
+    await t.pumpAndSettle();
+    Future<void> show(Report page) async {
+      go(t.element(find.byType(Dashboard)), page);
+      await t.pumpAndSettle();
+    }
+
+    Future<void> back() async {
+      await t.pageBack();
+      await t.pumpAndSettle();
+    }
+
+    await show(const Report('General Ledger', unit: 'Maintenance'));
+    expect(find.textContaining('Closing balance   ₹10,000 CR'), findsOneWidget);
+    await tap(t, 'A102  Bill #2');
+    expect(find.text('Bill #2'), findsOneWidget);
+    await back();
+    await back();
+    await show(
+      const Report('Member Ledger', unit: 'A102', initialCutoff: '2026-04-02'),
+    );
+    expect(find.textContaining('Closing balance   ₹1,500 DR'), findsOneWidget);
+    expect(find.textContaining('₹1,500 CR'), findsOneWidget);
+    await tap(t, 'A102  Receipt #6');
+    expect(find.text('Receipt #6'), findsOneWidget);
+    await back();
+    await back();
+    await show(const Report('Receipt Register'));
+    expect(find.text('Gross receipts ₹4,500'), findsOneWidget);
+    expect(find.text('Net receipts ₹3,000'), findsOneWidget);
+    await tap(t, 'Reversed');
+    expect(find.text('A102  Receipt #6'), findsOneWidget);
+    expect(find.text('A101  Receipt #5'), findsNothing);
+    await tap(t, 'Offset');
+    expect(find.text('A102  Reversal #7'), findsOneWidget);
+  });
   for (final section in menuItems.entries) {
     testWidgets('UX-01 routes ${section.key}', (t) async {
       screen(t, 1500);

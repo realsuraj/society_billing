@@ -179,6 +179,8 @@ class Report extends StatefulWidget {
 
 class _ReportState extends State<Report> {
   String query = '';
+  String? from;
+  String status = 'All';
   late String? asOf = widget.initialCutoff;
   @override
   Widget build(BuildContext context) {
@@ -199,10 +201,22 @@ class _ReportState extends State<Report> {
     final trial = s.trial(w.year, asOf: asOf);
     final outstanding = trial[debt] ?? 0;
     final banks = ['Cash', ...s.list('Bank Accounts').map((e) => e.name)];
+    final register =
+        title.endsWith('Register') && title != 'Charge Item Register';
+    final reversed = {
+      for (final v in books.where((v) => v.type == 'Reversal')) v.memo,
+    };
+    String stateOf(Voucher v) => v.type == 'Reversal'
+        ? 'Offset'
+        : reversed.contains('${v.type} #${v.number}')
+        ? 'Reversed'
+        : 'Posted';
     final matches = books.reversed
         .where(
           (v) =>
               (widget.unit == null || v.unit == widget.unit) &&
+              (from == null || v.date.compareTo(from!) >= 0) &&
+              (status == 'All' || stateOf(v) == status) &&
               '${v.unit} ${v.type} ${v.date} ${v.memo} ${v.lines.keys.join(' ')}'
                   .toLowerCase()
                   .contains(query.toLowerCase()) &&
@@ -220,7 +234,10 @@ class _ReportState extends State<Report> {
                   'Purchase entry',
                   'Vendor payment',
                 ].contains(v.registerType),
-                'Payment Register' => v.registerType == 'Payment',
+                'Payment Register' => [
+                  'Payment',
+                  'Vendor payment',
+                ].contains(v.registerType),
                 'Record Receipt' || 'Member Outstanding' =>
                   v.payable && s.balance(v, asOf: asOf) > 0,
                 'Bill Register' => v.type == 'Bill',
@@ -258,10 +275,21 @@ class _ReportState extends State<Report> {
                     DateTime.tryParse(asOf ?? '') ??
                     DateTime(w.year + 1, 3, 31),
               );
-              if (date != null && mounted) setState(() => asOf = iso(date));
+              if (date != null && mounted) {
+                setState(() {
+                  asOf = iso(date);
+                  if (from != null && from!.compareTo(asOf!) > 0) from = null;
+                });
+              }
             },
           ),
-        if (title == 'Bill Reminder')
+        if (title == 'General Ledger' || title == 'Member Ledger')
+          LedgerView(
+            member: title == 'Member Ledger',
+            unit: widget.unit,
+            asOf: asOf,
+          )
+        else if (title == 'Bill Reminder')
           ReminderPreview(asOf ?? iso(DateTime(w.year + 1, 3, 31)))
         else if (managementReports.containsKey(title))
           ManagementRegister(
@@ -504,6 +532,40 @@ class _ReportState extends State<Report> {
           if (title == 'Download Center')
             heading('Select a voucher to print or save as PDF'),
           if (title == 'Record Receipt') heading('Select an unpaid bill'),
+          if (register) ...[
+            ListTile(
+              title: Text('From ${from ?? "year start"}'),
+              leading: const Icon(Icons.date_range),
+              trailing: IconButton(
+                icon: const Icon(Icons.clear),
+                onPressed: () => setState(() => from = null),
+              ),
+              onTap: () async {
+                final date = await showDatePicker(
+                  context: context,
+                  firstDate: DateTime(w.year, 4),
+                  lastDate:
+                      DateTime.tryParse(asOf ?? '') ??
+                      DateTime(w.year + 1, 3, 31),
+                  initialDate:
+                      DateTime.tryParse(from ?? '') ?? DateTime(w.year, 4),
+                );
+                if (mounted && date != null) setState(() => from = iso(date));
+              },
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final value in ['All', 'Posted', 'Reversed', 'Offset'])
+                  ChoiceChip(
+                    label: Text(value),
+                    selected: status == value,
+                    onSelected: (_) => setState(() => status = value),
+                  ),
+              ],
+            ),
+            gap,
+          ],
           search(
             'Search flat, account or date',
             (value) => setState(() => query = value),
@@ -515,10 +577,14 @@ class _ReportState extends State<Report> {
               heading(
                 'Billed ${money(matches.fold<int>(0, (a, b) => a + b.amount))}',
               ),
-            if (title == 'Receipt Register')
+            if (title == 'Receipt Register') ...[
+              Text(
+                'Gross receipts ${money(matches.where((v) => v.type == "Receipt").fold<int>(0, (n, v) => n + v.amount))}',
+              ),
               heading(
                 'Net receipts ${money(matches.fold<int>(0, (n, v) => n - (v.lines[debt] ?? 0)))}',
               ),
+            ],
             if (title == 'Download Center' || title == 'Bill Register')
               OutlinedButton.icon(
                 icon: const Icon(Icons.print),
@@ -553,7 +619,11 @@ class _ReportState extends State<Report> {
                 ),
           ],
           if (matches.isEmpty) const Text('No matching transactions'),
-          for (final v in matches) tile(context, v, asOf: asOf),
+          for (final v in matches) ...[
+            if (register && stateOf(v) != 'Posted')
+              Text('${stateOf(v)} • #${v.number}'),
+            tile(context, v, asOf: asOf),
+          ],
         ],
       ]),
     );

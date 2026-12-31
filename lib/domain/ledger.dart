@@ -10,6 +10,32 @@ const tradeTypes = [
 ];
 
 extension LedgerRules on Society {
+  List<(Voucher, int, int)> ledgerRows(
+    int year,
+    String account, {
+    String? unit,
+    String? asOf,
+  }) {
+    final rows =
+        books(year, asOf: asOf)
+            .where(
+              (v) =>
+                  v.lines.containsKey(account) &&
+                  (unit == null || v.unit == unit),
+            )
+            .toList()
+          ..sort(
+            (a, b) => a.date == b.date
+                ? a.number.compareTo(b.number)
+                : a.date.compareTo(b.date),
+          );
+    var balance = 0;
+    return [
+      for (final v in rows)
+        (v, v.lines[account]!, balance += v.lines[account]!),
+    ];
+  }
+
   void checkPartyBalance(
     int year,
     String ledger,

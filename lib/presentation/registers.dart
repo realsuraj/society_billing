@@ -185,3 +185,82 @@ class _ReminderPreviewState extends State<ReminderPreview> {
     );
   }
 }
+
+class LedgerView extends StatefulWidget {
+  final bool member;
+  final String? unit, asOf;
+  const LedgerView({super.key, required this.member, this.unit, this.asOf});
+  @override
+  State<LedgerView> createState() => _LedgerViewState();
+}
+
+class _LedgerViewState extends State<LedgerView> {
+  late String? selected = widget.unit;
+  String query = '';
+  String signed(int amount) => amount == 0
+      ? money(0)
+      : "${money(amount.abs())} ${amount > 0 ? 'DR' : 'CR'}";
+  @override
+  Widget build(BuildContext context) {
+    final w = model(context), s = w.current;
+    final options = widget.member
+        ? s.list(flat).map((e) => e.name).toList()
+        : s.trial(w.year).keys.toList();
+    options.sort();
+    if (options.isEmpty) return const Text('No ledger records');
+    final current = options.contains(selected) ? selected! : options.first;
+    final rows = s.ledgerRows(
+      w.year,
+      widget.member ? debt : current,
+      unit: widget.member ? current : null,
+      asOf: widget.asOf,
+    );
+    final filtered = rows.where((row) {
+      final v = row.$1;
+      return '${v.unit} ${v.type} #${v.number} ${v.date} ${v.memo} ${v.lines.keys.join(' ')}'
+          .toLowerCase()
+          .contains(query);
+    });
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DropdownButtonFormField<String>(
+          initialValue: current,
+          isExpanded: true,
+          decoration: InputDecoration(
+            labelText: widget.member ? 'Flat' : 'Ledger',
+          ),
+          items: [
+            for (final value in options)
+              DropdownMenuItem(value: value, child: Text(value)),
+          ],
+          onChanged: (value) => setState(() => selected = value),
+        ),
+        gap,
+        if (rows.isEmpty)
+          const Text('No matching transactions')
+        else
+          heading('Closing balance   ${signed(rows.last.$3)}'),
+        search(
+          'Find a voucher',
+          (value) => setState(() => query = value.trim().toLowerCase()),
+        ),
+        if (rows.isNotEmpty && filtered.isEmpty)
+          const Text('No matching transactions'),
+        for (final (v, change, balance) in filtered)
+          box(
+            ListTile(
+              title: Text(
+                '${v.unit}  ${v.type} #${v.number}'.trim(),
+                style: bold,
+              ),
+              subtitle: Text(
+                '${v.date}   •   ${signed(change)}\nBalance   ${signed(balance)}',
+              ),
+              onTap: () => go(context, Document(v, asOf: widget.asOf)),
+            ),
+          ),
+      ],
+    );
+  }
+}
