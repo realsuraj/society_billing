@@ -6,6 +6,18 @@ final _billPdfSlate = PdfColor.fromHex('#b4c6e7');
 final _billPdfBorder = PdfColor.fromHex('#8fa6c8');
 final _billPdfMuted = PdfColor.fromHex('#475569');
 
+String _pdfSafe(String value) => value
+    .replaceAll('\u2022', '|')
+    .replaceAll('\u2013', '-')
+    .replaceAll('\u2014', '-')
+    .replaceAll('\u20b9', 'INR ')
+    .replaceAll('\u2018', "'")
+    .replaceAll('\u2019', "'")
+    .replaceAll('\u201c', '"')
+    .replaceAll('\u201d', '"')
+    .replaceAll('\u00a0', ' ')
+    .replaceAll(RegExp(r'[^\x20-\x7E\r\n]'), '');
+
 String _fmtBillDate(String isoDate) {
   final parsed = DateTime.tryParse(isoDate);
   if (parsed == null) return isoDate;
@@ -251,17 +263,19 @@ pw.Page buildBillPdfPage(Society s, Voucher v, {String? asOf}) {
       crossAxisAlignment: pw.CrossAxisAlignment.stretch,
       children: [
         pw.Text(
-          d.societyName,
+          _pdfSafe(d.societyName),
           style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold),
         ),
         if (d.societyAddress.isNotEmpty || d.societyReg.isNotEmpty)
           pw.Padding(
             padding: const pw.EdgeInsets.only(top: 2),
             child: pw.Text(
-              [
-                if (d.societyAddress.isNotEmpty) d.societyAddress,
-                if (d.societyReg.isNotEmpty) 'Reg: ${d.societyReg}',
-              ].join('  |  '),
+              _pdfSafe(
+                [
+                  if (d.societyAddress.isNotEmpty) d.societyAddress,
+                  if (d.societyReg.isNotEmpty) 'Reg: ${d.societyReg}',
+                ].join('  |  '),
+              ),
               style: pw.TextStyle(fontSize: 8.5, color: _billPdfMuted),
             ),
           ),
@@ -271,7 +285,7 @@ pw.Page buildBillPdfPage(Society s, Voucher v, {String? asOf}) {
           style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
         ),
         pw.Text(
-          'For the period of ${d.periodLabel}',
+          _pdfSafe('For the period of ${d.periodLabel}'),
           style: const pw.TextStyle(fontSize: 9.5),
         ),
         pw.SizedBox(height: 6),
@@ -280,7 +294,7 @@ pw.Page buildBillPdfPage(Society s, Voucher v, {String? asOf}) {
           children: [
             pw.Expanded(
               child: pw.Text(
-                '${d.ownerDisplay}  (Flat ${d.flatNo})',
+                _pdfSafe('${d.ownerDisplay}  (Flat ${d.flatNo})'),
                 style: pw.TextStyle(
                   fontSize: 9.5,
                   fontWeight: pw.FontWeight.bold,
@@ -288,7 +302,9 @@ pw.Page buildBillPdfPage(Society s, Voucher v, {String? asOf}) {
               ),
             ),
             pw.Text(
-              'Bill #${d.billNo}  |  Date: ${d.billDate}${d.reversed ? '  |  REVERSED' : ''}',
+              _pdfSafe(
+                'Bill #${d.billNo}  |  Date: ${d.billDate}${d.reversed ? '  |  REVERSED' : ''}',
+              ),
               style: const pw.TextStyle(fontSize: 8.5),
             ),
           ],
@@ -432,7 +448,7 @@ pw.Page buildBillPdfPage(Society s, Voucher v, {String? asOf}) {
                               children: [
                                 pw.Expanded(
                                   child: pw.Text(
-                                    name,
+                                    _pdfSafe(name),
                                     style: const pw.TextStyle(fontSize: 8.5),
                                   ),
                                 ),
@@ -580,7 +596,7 @@ pw.Page buildBillPdfPage(Society s, Voucher v, {String? asOf}) {
                                   pw.Expanded(
                                     flex: 3,
                                     child: pw.Text(
-                                      bank,
+                                      _pdfSafe(bank),
                                       style: const pw.TextStyle(fontSize: 8.2),
                                     ),
                                   ),
@@ -616,7 +632,7 @@ pw.Page buildBillPdfPage(Society s, Voucher v, {String? asOf}) {
                     pw.Padding(
                       padding: const pw.EdgeInsets.only(bottom: 6),
                       child: pw.Text(
-                        note,
+                        _pdfSafe(note),
                         style: const pw.TextStyle(
                           fontSize: 7.8,
                           lineSpacing: 1.5,

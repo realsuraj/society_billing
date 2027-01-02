@@ -506,5 +506,37 @@ void main() {
       expect(find.text('2,736'), findsOneWidget);
       expect(find.text('-264'), findsOneWidget);
     });
+
+    testWidgets('No RenderFlex overflow or TextStyle lerp error at 929x772', (
+      t,
+    ) async {
+      t.view.physicalSize = const Size(929, 772);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      final s = cedar()..apply(2026, const Generate(4));
+      final bill = s.journal.firstWhere((v) => v.type == 'Bill');
+      final db = _Sandbox(s);
+      final w = Workspace(db)..societies = [s];
+      await t.pumpWidget(Desk(w));
+      await t.pumpAndSettle();
+      await t.tap(find.text(s.name));
+      await t.pumpAndSettle();
+      for (final route in [
+        owner,
+        'Opening Balance- Member',
+        charge,
+        allocation,
+        'Bill Register',
+      ]) {
+        open(t.element(find.byType(Dashboard)), route);
+        await t.pumpAndSettle();
+        await t.pageBack();
+        await t.pumpAndSettle();
+      }
+      go(t.element(find.byType(Dashboard)), Document(bill));
+      await t.pumpAndSettle();
+      expect(find.text('Maintenance Bill Cum Receipt'), findsOneWidget);
+    });
   });
 }

@@ -652,14 +652,18 @@ pw.Document registerPdf(
   pdf.addPage(
     pw.MultiPage(
       build: (_) => [
-        pw.Header(text: s.name),
-        pw.Text('$title   FY $year   ${asOf ?? ""}   ${rows.length} records'),
+        pw.Header(text: _pdfSafe(s.name)),
+        pw.Text(
+          _pdfSafe('$title   FY $year   ${asOf ?? ""}   ${rows.length} records'),
+        ),
         for (final v in rows) ...[
           pw.Divider(),
           pw.Text(
-            '${v.type} #${v.number}    ${v.unit}    ${v.date}    INR ${decimal(v.amount)}',
+            _pdfSafe(
+              '${v.type} #${v.number}    ${v.unit}    ${v.date}    INR ${decimal(v.amount)}',
+            ),
           ),
-          pw.Text(v.memo),
+          pw.Text(_pdfSafe(v.memo)),
           if (v.payable)
             pw.Text('Due INR ${decimal(s.balance(v, asOf: asOf))}'),
         ],
@@ -841,22 +845,25 @@ class Document extends StatelessWidget {
                   pw.MultiPage(
                     build: (_) => [
                       pw.Header(
-                        text:
-                            v.details['society'] ?? audit?['society'] ?? s.name,
+                        text: _pdfSafe(
+                          v.details['society'] ?? audit?['society'] ?? s.name,
+                        ),
                       ),
-                      pw.Text('$title    ${v.date}   ${v.unit}'),
+                      pw.Text(_pdfSafe('$title    ${v.date}   ${v.unit}')),
                       pw.SizedBox(height: 16),
-                      pw.Text(v.memo),
+                      pw.Text(_pdfSafe(v.memo)),
                       if (v.payable)
                         pw.Text(
                           'Outstanding INR ${decimal(s.balance(v, asOf: asOf))}  ${asOf ?? ""}',
                         ),
                       if (v.details.containsKey('reason'))
-                        pw.Text(v.details['reason']!),
+                        pw.Text(_pdfSafe(v.details['reason']!)),
                       pw.Divider(),
                       for (final e in v.lines.entries)
                         pw.Text(
-                          '${e.key}    INR ${decimal(e.value.abs())}  ${e.value > 0 ? 'DR' : 'CR'}',
+                          _pdfSafe(
+                            '${e.key}    INR ${decimal(e.value.abs())}  ${e.value > 0 ? 'DR' : 'CR'}',
+                          ),
                         ),
                       pw.Divider(),
                       pw.Text('Total INR ${decimal(v.amount)}'),

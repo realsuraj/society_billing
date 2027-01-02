@@ -577,24 +577,28 @@ class _DirectoryState extends State<Directory> {
                       icon: const Icon(Icons.refresh, size: 17),
                       label: const Text('Refresh'),
                     ),
-                    SizedBox(
-                      width: mobile ? double.infinity : 260,
-                      height: 40,
-                      child: TextField(
-                        controller: filter,
-                        decoration: const InputDecoration(
-                          prefixIcon: Icon(Icons.search, size: 18, color: muted),
-                          hintText: 'Search records...',
-                          contentPadding: EdgeInsets.symmetric(horizontal: 12),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: mobile ? 360 : 260,
+                      ),
+                      child: SizedBox(
+                        height: 40,
+                        child: TextField(
+                          controller: filter,
+                          decoration: const InputDecoration(
+                            prefixIcon: Icon(Icons.search, size: 18, color: muted),
+                            hintText: 'Search records...',
+                            contentPadding: EdgeInsets.symmetric(horizontal: 12),
+                          ),
+                          onChanged: (v) => setState(() {
+                            query = v;
+                            page = 0;
+                          }),
+                          onSubmitted: (v) => setState(() {
+                            query = v;
+                            page = 0;
+                          }),
                         ),
-                        onChanged: (v) => setState(() {
-                          query = v;
-                          page = 0;
-                        }),
-                        onSubmitted: (v) => setState(() {
-                          query = v;
-                          page = 0;
-                        }),
                       ),
                     ),
                   ],

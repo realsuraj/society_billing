@@ -49,103 +49,110 @@ class Desk extends StatelessWidget {
   final Workspace workspace;
   const Desk(this.workspace, {super.key});
   @override
-  Widget build(BuildContext context) => Scope(
-    workspace,
-    child: MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Society Desk',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: navy).copyWith(
-          primary: navy,
-          secondary: blue,
-          surface: Colors.white,
-          onSurface: const Color(0xff1b2b25),
-        ),
-        scaffoldBackgroundColor: canvasTop,
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xfff4f9f7),
-          foregroundColor: Color(0xff1b2b25),
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          centerTitle: false,
-          iconTheme: IconThemeData(color: Color(0xff344a42)),
-          titleTextStyle: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            color: Color(0xff1b2b25),
+  Widget build(BuildContext context) {
+    final scheme = ColorScheme.fromSeed(seedColor: navy).copyWith(
+      primary: navy,
+      secondary: blue,
+      surface: Colors.white,
+      onSurface: const Color(0xff1b2b25),
+    );
+    final base = ThemeData(colorScheme: scheme, useMaterial3: true);
+    return Scope(
+      workspace,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'Society Desk',
+        theme: base.copyWith(
+          scaffoldBackgroundColor: canvasTop,
+          appBarTheme: AppBarTheme(
+            backgroundColor: const Color(0xfff4f9f7),
+            foregroundColor: const Color(0xff1b2b25),
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            centerTitle: false,
+            iconTheme: const IconThemeData(color: Color(0xff344a42)),
+            titleTextStyle: base.textTheme.titleLarge?.copyWith(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xff1b2b25),
+            ),
           ),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: const Color(0xfffafcfb),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 12,
+          inputDecorationTheme: InputDecorationTheme(
+            filled: true,
+            fillColor: const Color(0xfffafcfb),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 12,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: hairline),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: hairline),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: blue, width: 1.4),
+            ),
           ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: hairline),
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              backgroundColor: navy,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              minimumSize: const Size(80, 42),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              textStyle: base.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: hairline),
+          outlinedButtonTheme: OutlinedButtonThemeData(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xff233a32),
+              backgroundColor: Colors.white,
+              minimumSize: const Size(64, 42),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              side: const BorderSide(color: hairline),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              textStyle: base.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: blue, width: 1.4),
-          ),
-        ),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
+          floatingActionButtonTheme: FloatingActionButtonThemeData(
             backgroundColor: navy,
             foregroundColor: Colors.white,
-            elevation: 0,
-            minimumSize: const Size(80, 42),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            elevation: 2,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
             ),
-            textStyle: const TextStyle(fontWeight: FontWeight.w600),
           ),
-        ),
-        outlinedButtonTheme: OutlinedButtonThemeData(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: const Color(0xff233a32),
+          chipTheme: ChipThemeData(
             backgroundColor: Colors.white,
-            minimumSize: const Size(64, 42),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            selectedColor: softMint,
             side: const BorderSide(color: hairline),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
             ),
-            textStyle: const TextStyle(fontWeight: FontWeight.w500),
+          ),
+          dividerTheme: const DividerThemeData(
+            color: hairline,
+            space: 1,
+            thickness: 1,
           ),
         ),
-        floatingActionButtonTheme: FloatingActionButtonThemeData(
-          backgroundColor: navy,
-          foregroundColor: Colors.white,
-          elevation: 2,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        chipTheme: ChipThemeData(
-          backgroundColor: Colors.white,
-          selectedColor: softMint,
-          side: const BorderSide(color: hairline),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-        ),
-        dividerTheme: const DividerThemeData(
-          color: hairline,
-          space: 1,
-          thickness: 1,
-        ),
+        home: const Directory(),
       ),
-      home: const Directory(),
-    ),
-  );
+    );
+  }
 }
 
 Widget mintCanvas(Widget child) => DecoratedBox(
