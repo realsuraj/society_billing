@@ -311,6 +311,135 @@ extension Operations on Society {
             {debt: amount, 'Opening equity': -amount},
           ),
         );
+      case SetOpeningAccounts(:final items, :final allowAfterTransactions):
+        require(items.isNotEmpty, 'Enter at least one opening account');
+        final seenUnits = <String>{};
+        final staged = <Voucher>[];
+        var seq = next;
+        for (final item in items) {
+          require(
+            seenUnits.add(item.unit),
+            'Duplicate opening entry for ${item.unit}',
+          );
+          require(
+            list(flat).any((e) => e.name == item.unit),
+            'Unknown flat ${item.unit}',
+          );
+          require(
+            item.principal >= 0 && item.interest >= 0 && item.advance >= 0,
+            'Amounts cannot be negative for ${item.unit}',
+          );
+          require(
+            item.principal + item.interest + item.advance > 0,
+            'Enter at least one non-zero amount for ${item.unit}',
+          );
+          final unitRows = books(year).where((v) => v.unit == item.unit);
+          require(
+            allowAfterTransactions
+                ? !unitRows.any((v) => v.type == 'Opening')
+                : unitRows.isEmpty,
+            allowAfterTransactions
+                ? 'Opening balance already posted for ${item.unit}'
+                : 'Opening must precede all member transactions for ${item.unit}',
+          );
+          final debit = item.principal + item.interest;
+          if (debit > 0) {
+            final parts = <String>[
+              if (item.principal > 0)
+                'Principal INR ${decimal(item.principal)}',
+              if (item.interest > 0) 'Interest INR ${decimal(item.interest)}',
+            ];
+            staged.add(
+              Voucher(
+                seq++,
+                year,
+                'Opening',
+                iso(DateTime(year, 4)),
+                item.unit,
+                'Opening balance • ${parts.join(', ')}',
+                {debt: debit, 'Opening equity': -debit},
+                0,
+                {
+                  'principal': '${item.principal}',
+                  'interest': '${item.interest}',
+                },
+              ),
+            );
+          }
+          if (item.advance > 0) {
+            staged.add(
+              Voucher(
+                seq++,
+                year,
+                'Opening',
+                iso(DateTime(year, 4)),
+                item.unit,
+                'Opening advance • INR ${decimal(item.advance)}',
+                {debt: -item.advance, 'Opening equity': item.advance},
+                0,
+                {'advance': '${item.advance}'},
+              ),
+            );
+          }
+        }
+        journal.addAll(staged);
+      case ImportOwners(:final rows, :final updateExisting):
+        require(rows.isNotEmpty, 'No owner rows to import');
+        final draft = Society.read(jsonDecode(jsonEncode(this)));
+        for (var i = 0; i < rows.length; i++) {
+          final row = rows[i];
+          final existing = updateExisting
+              ? draft
+                    .list(owner)
+                    .where(
+                      (e) =>
+                          e.fields['Flat'] == (row['Flat'] ?? '').trim() &&
+                          e.fields['Start date'] ==
+                              (row['Start date'] ?? '').trim(),
+                    )
+                    .firstOrNull
+              : null;
+          try {
+            draft.apply(year, Save(owner, row, existing?.id));
+          } on Object catch (e) {
+            final detail = e is StateError
+                ? e.message
+                : e is FormatException
+                ? e.message
+                : e.toString();
+            throw StateError('Row ${i + 1}: $detail');
+          }
+        }
+        entries
+          ..clear()
+          ..addAll(draft.entries);
+        history
+          ..clear()
+          ..addAll(draft.history);
+      case SaveAllocations(:final items):
+        require(items.isNotEmpty, 'No allocations to save');
+        final draft = Society.read(jsonDecode(jsonEncode(this)));
+        for (var i = 0; i < items.length; i++) {
+          final item = items[i];
+          try {
+            draft.apply(year, Save(allocation, item.fields, item.id));
+          } on Object catch (e) {
+            final detail = e is StateError
+                ? e.message
+                : e is FormatException
+                ? e.message
+                : e.toString();
+            throw StateError(
+              '${item.fields['Flat'] ?? 'Row ${i + 1}'} / ${item.fields['Charge'] ?? ''}: $detail',
+            );
+          }
+        }
+        entries
+          ..clear()
+          ..addAll(draft.entries);
+        history
+          ..clear()
+          ..addAll(draft.history);
       case Reconcile(:final number, :final bank):
         require(
           list('Bank Accounts').any((e) => e.name == bank) &&

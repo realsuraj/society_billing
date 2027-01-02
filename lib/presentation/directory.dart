@@ -1,8 +1,8 @@
 part of 'ui.dart';
 
-const side = Color(0xff1a233a),
-    accent = Color(0xff5489f6),
-    ink = Color(0xff465e78);
+const side = Color(0xffffffff),
+    accent = Color(0xff1d6f52),
+    ink = Color(0xff1b2b25);
 final menuItems = <String, (IconData, List<String>)>{
   'Society': (
     Icons.maps_home_work,
@@ -111,13 +111,21 @@ const destinations = {
   'Caretaker/POA': 'Caretaker / POA',
   'Users Detail': 'Local Users',
 };
-Widget panel(Widget child) => Material(
-  color: Colors.white,
+Widget panel(Widget child) => Container(
   clipBehavior: Clip.antiAlias,
-  shadowColor: const Color(0x44344860),
-  elevation: 7,
-  borderRadius: BorderRadius.circular(6),
-  child: child,
+  decoration: BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(16),
+    border: Border.all(color: hairline),
+    boxShadow: const [
+      BoxShadow(
+        color: Color(0x0f1c362d),
+        blurRadius: 14,
+        offset: Offset(0, 4),
+      ),
+    ],
+  ),
+  child: Material(color: Colors.white, child: child),
 );
 
 class Directory extends StatefulWidget {
@@ -175,97 +183,178 @@ class _DirectoryState extends State<Directory> {
       if (active) showPage(name);
     }
 
-    const pale = Color(0xffabbcd7);
+    const itemText = Color(0xff384b44);
     final style = Theme.of(context);
-    return Material(
-      color: side,
-      child: Theme(
-        data: style.copyWith(
-          dividerColor: Colors.transparent,
-          listTileTheme: const ListTileThemeData(
-            iconColor: pale,
-            textColor: pale,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(6)),
+    return Container(
+      margin: mobile ? EdgeInsets.zero : const EdgeInsets.fromLTRB(12, 12, 0, 12),
+      decoration: BoxDecoration(
+        color: side,
+        borderRadius: mobile ? BorderRadius.zero : BorderRadius.circular(18),
+        border: mobile ? null : Border.all(color: hairline),
+        boxShadow: mobile
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x101c362d),
+                  blurRadius: 16,
+                  offset: Offset(0, 4),
+                ),
+              ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: side,
+        child: Theme(
+          data: style.copyWith(
+            dividerColor: Colors.transparent,
+            listTileTheme: const ListTileThemeData(
+              dense: true,
+              iconColor: Color(0xff5b7068),
+              textColor: itemText,
+              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+              minLeadingWidth: 22,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(10)),
+              ),
             ),
           ),
-        ),
-        child: SafeArea(
-          child: ListView(
-            key: ValueKey(w.selected?.id),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            children: [
-              const SizedBox(height: 16),
-              const Row(
-                children: [
-                  SizedBox(width: 8),
-                  Icon(Icons.apartment_rounded, color: accent, size: 32),
-                  SizedBox(width: 9),
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        'Society Desk',
-                        style: TextStyle(
-                          color: accent,
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
+          child: SafeArea(
+            child: ListView(
+              key: ValueKey(w.selected?.id),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 4, 4, 12),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Society Desk',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: ink,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xfff4f8f6),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: hairline),
+                        ),
+                        child: const Icon(
+                          Icons.apartment_rounded,
+                          color: accent,
+                          size: 18,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (active) ...[
+                  const Padding(
+                    padding: EdgeInsets.only(left: 6, bottom: 4),
+                    child: Text(
+                      'Society',
+                      style: TextStyle(fontSize: 11, color: muted),
+                    ),
+                  ),
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xfff9fcfa),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: hairline),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.grid_view_rounded,
+                          size: 16,
+                          color: accent,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            w.current.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: ink,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 22),
-              ListTile(
-                leading: const Icon(Icons.dashboard),
-                title: const Text('Dashboard'),
-                selected: active && section == 'Dashboard',
-                selectedTileColor: const Color(0xff233455),
-                selectedColor: accent,
-                onTap: () => navigate('Dashboard'),
-              ),
-              for (final e in menuItems.entries.where(
-                (e) => active || e.key == 'Society',
-              ))
-                if (e.value.$2.length == 1 && e.key != 'Administration')
-                  ListTile(
-                    leading: Icon(e.value.$1),
-                    title: Text(e.key),
-                    onTap: () => navigate(e.value.$2.single),
-                  )
-                else
-                  ExpansionTile(
-                    leading: Icon(e.value.$1),
-                    title: Text(e.key),
-                    key: ValueKey((e.key, expanded == e.key)),
-                    initiallyExpanded: !active || expanded == e.key,
-                    onExpansionChanged: (value) {
-                      if (active) {
-                        setState(() => expanded = value ? e.key : null);
-                      }
-                    },
-                    collapsedIconColor: pale,
-                    collapsedTextColor: pale,
-                    textColor: accent,
-                    iconColor: accent,
-                    backgroundColor: Colors.white.withAlpha(14),
-                    children: [
-                      for (final name in active ? e.value.$2 : ['Society List'])
-                        ListTile(
-                          leading: const Icon(Icons.arrow_forward, size: 18),
-                          title: Text(
-                            name == 'Home' ? 'Setup checklist' : name,
-                          ),
-                          selected: !active || section == name,
-                          selectedColor: accent,
-                          selectedTileColor: Colors.white10,
-                          onTap: () => navigate(name),
+                ListTile(
+                  leading: const Icon(Icons.grid_view_rounded, size: 19),
+                  title: const Text('Dashboard'),
+                  selected: active && section == 'Dashboard',
+                  selectedTileColor: softMint,
+                  selectedColor: navy,
+                  onTap: () => navigate('Dashboard'),
+                ),
+                const SizedBox(height: 6),
+                for (final e in menuItems.entries.where(
+                  (e) => active || e.key == 'Society',
+                ))
+                  if (e.value.$2.length == 1 && e.key != 'Administration')
+                    ListTile(
+                      leading: Icon(e.value.$1, size: 19),
+                      title: Text(e.key),
+                      onTap: () => navigate(e.value.$2.single),
+                    )
+                  else
+                    ExpansionTile(
+                      leading: Icon(e.value.$1, size: 19),
+                      title: Text(
+                        e.key,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
                         ),
-                    ],
-                  ),
-              gap,
-            ],
+                      ),
+                      key: ValueKey((e.key, expanded == e.key)),
+                      initiallyExpanded: !active || expanded == e.key,
+                      onExpansionChanged: (value) {
+                        if (active) {
+                          setState(() => expanded = value ? e.key : null);
+                        }
+                      },
+                      collapsedIconColor: const Color(0xff5b7068),
+                      collapsedTextColor: itemText,
+                      textColor: navy,
+                      iconColor: accent,
+                      childrenPadding: const EdgeInsets.only(left: 10),
+                      children: [
+                        for (final name in active ? e.value.$2 : ['Society List'])
+                          ListTile(
+                            leading: const Icon(Icons.arrow_forward, size: 15),
+                            title: Text(
+                              name == 'Home' ? 'Setup checklist' : name,
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                            selected: !active || section == name,
+                            selectedColor: navy,
+                            selectedTileColor: softMint,
+                            onTap: () => navigate(name),
+                          ),
+                      ],
+                    ),
+                gap,
+              ],
+            ),
           ),
         ),
       ),
@@ -275,15 +364,16 @@ class _DirectoryState extends State<Directory> {
   Widget header(bool mobile) {
     final w = model(context);
     final active = w.selected;
-    return Material(
-      elevation: 6,
-      shadowColor: Colors.black26,
-      color: const Color(0xfff5f7f9),
+    return Container(
+      decoration: const BoxDecoration(
+        color: Color(0xfff4f9f7),
+        border: Border(bottom: BorderSide(color: hairline)),
+      ),
       child: SafeArea(
         bottom: false,
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: mobile ? 4 : 24,
+            horizontal: mobile ? 8 : 24,
             vertical: 10,
           ),
           child: Row(
@@ -292,7 +382,7 @@ class _DirectoryState extends State<Directory> {
                 IconButton(
                   tooltip: 'Menu',
                   onPressed: () => shell.currentState?.openDrawer(),
-                  icon: const Icon(Icons.menu),
+                  icon: const Icon(Icons.menu, color: ink),
                 ),
               if (active != null) ...[
                 Expanded(
@@ -301,12 +391,13 @@ class _DirectoryState extends State<Directory> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
                       color: ink,
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 PopupMenuButton<int>(
                   tooltip: 'Financial year',
                   onSelected: (year) {
@@ -318,16 +409,21 @@ class _DirectoryState extends State<Directory> {
                       PopupMenuItem(value: year, child: Text(fy(year))),
                   ],
                   child: Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 7,
+                    ),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: Colors.redAccent),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: hairline),
                     ),
                     child: Text(
                       mobile ? fy(w.year) : '${w.year} - ${w.year + 1}',
                       style: const TextStyle(
-                        color: Color(0xffc53545),
-                        fontSize: 13,
+                        color: navy,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12.5,
                       ),
                     ),
                   ),
@@ -335,12 +431,14 @@ class _DirectoryState extends State<Directory> {
                 const SizedBox(width: 8),
               ],
               if (!mobile || active == null)
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: accent,
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: navy,
                     foregroundColor: Colors.white,
+                    minimumSize: const Size(80, 38),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius: BorderRadius.circular(9),
                     ),
                   ),
                   onPressed: active == null
@@ -356,37 +454,40 @@ class _DirectoryState extends State<Directory> {
                           }
                         }
                       : reset,
-                  child: const Text('SELECT SOCIETY'),
+                  child: const Text(
+                    'SELECT SOCIETY',
+                    style: TextStyle(fontSize: 12.5),
+                  ),
                 )
               else
                 IconButton(
                   onPressed: reset,
                   tooltip: 'Select society',
-                  icon: const Icon(Icons.swap_horiz),
+                  icon: const Icon(Icons.swap_horiz, color: ink),
                 ),
               if (active == null) const Spacer(),
               if (!mobile && active != null) ...[
                 IconButton(
                   tooltip: 'Notifications',
                   onPressed: () => showPage('Member Outstanding'),
-                  icon: const Icon(Icons.notifications_none),
+                  icon: const Icon(Icons.notifications_none, color: muted),
                 ),
                 IconButton(
                   tooltip: 'Settings',
                   onPressed: () => showPage(policy),
-                  icon: const Icon(Icons.settings_outlined),
+                  icon: const Icon(Icons.settings_outlined, color: muted),
                 ),
               ],
               if (!mobile)
                 const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12),
-                  child: Text('Local admin', style: TextStyle(color: ink)),
+                  padding: EdgeInsets.symmetric(horizontal: 10),
+                  child: Text('Local admin', style: TextStyle(color: muted)),
                 ),
               if (!mobile || active == null)
                 const CircleAvatar(
-                  radius: 18,
-                  backgroundColor: Color(0xffdfeaff),
-                  child: Icon(Icons.person, color: blue),
+                  radius: 17,
+                  backgroundColor: softMint,
+                  child: Icon(Icons.person, color: accent, size: 19),
                 ),
             ],
           ),
@@ -410,212 +511,186 @@ class _DirectoryState extends State<Directory> {
     }
 
     Widget controls(Society s, int i) => switch (i) {
-      0 => IconButton.filled(
-        style: IconButton.styleFrom(backgroundColor: const Color(0xff20be87)),
+      0 => IconButton(
         tooltip: 'Edit society',
         onPressed: () => choose(s, 'Society Profile'),
-        icon: const Icon(Icons.edit, size: 20),
+        icon: const Icon(Icons.edit_outlined, size: 19, color: accent),
       ),
-      1 => IconButton.filledTonal(
+      1 => IconButton(
         tooltip: 'Select society',
         onPressed: () => choose(s),
-        icon: const Icon(Icons.arrow_circle_right_outlined, color: blue),
+        icon: const Icon(Icons.arrow_forward_rounded, color: navy),
       ),
       2 => TextButton(
         onPressed: () => choose(s, 'Joined Flat'),
-        child: const Text('Joined Flat'),
+        child: const Text('Joined Flat', style: TextStyle(color: accent)),
       ),
       _ => IconButton(
         tooltip: 'Settings',
         onPressed: () => choose(s, policy),
-        icon: const Icon(Icons.settings_outlined, color: blue),
+        icon: const Icon(Icons.settings_outlined, size: 19, color: muted),
       ),
     };
-    final visible = results.skip(page * limit).take(limit);
+    final visible = results.skip(page * limit).take(limit).toList();
     return ListView(
-      padding: EdgeInsets.all(mobile ? 16 : 30),
+      padding: EdgeInsets.all(mobile ? 16 : 24),
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              mobile ? 'Society List' : 'Society',
-              style: bold.copyWith(fontSize: 22, color: ink),
-            ),
-            if (!mobile)
-              const Text(
-                '   |   ⌂    ›    Society List',
-                style: TextStyle(color: blue),
-              ),
-            TextButton.icon(
-              onPressed: () => go(context, const Editor('Add Society')),
-              icon: const Icon(Icons.add),
-              label: const Text('Add Society'),
-            ),
-          ],
+        Text(
+          'Societies',
+          style: bold.copyWith(fontSize: 26, color: ink),
         ),
         gap,
         panel(
           Padding(
-            padding: EdgeInsets.all(mobile ? 12 : 22),
-            child: Column(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 8,
               children: [
-                Row(
+                FilledButton.icon(
+                  onPressed: () => go(context, const Editor('Add Society')),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Add Society'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        gap,
+        panel(
+          Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 10,
+                  runSpacing: 10,
                   children: [
-                    Expanded(
+                    OutlinedButton.icon(
+                      onPressed: () => setState(() {
+                        filter.clear();
+                        query = '';
+                        page = 0;
+                      }),
+                      icon: const Icon(Icons.refresh, size: 17),
+                      label: const Text('Refresh'),
+                    ),
+                    SizedBox(
+                      width: mobile ? double.infinity : 260,
+                      height: 40,
                       child: TextField(
                         controller: filter,
-                        decoration: const InputDecoration(hintText: 'Search'),
-                        onChanged: (v) {
-                          if (mobile || v.isEmpty) {
-                            setState(() {
-                              query = v;
-                              page = 0;
-                            });
-                          }
-                        },
+                        decoration: const InputDecoration(
+                          prefixIcon: Icon(Icons.search, size: 18, color: muted),
+                          hintText: 'Search records...',
+                          contentPadding: EdgeInsets.symmetric(horizontal: 12),
+                        ),
+                        onChanged: (v) => setState(() {
+                          query = v;
+                          page = 0;
+                        }),
                         onSubmitted: (v) => setState(() {
                           query = v;
                           page = 0;
                         }),
                       ),
                     ),
-                    if (!mobile) ...[
-                      FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: accent,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                        onPressed: () => setState(() {
-                          query = filter.text;
-                          page = 0;
-                        }),
-                        child: const Text('Go'),
-                      ),
-                      const SizedBox(width: 20),
-                      const Text('Show Per Page   '),
-                      DropdownButton<int>(
-                        value: limit,
-                        items: [
-                          for (final n in [10, 25, 50])
-                            DropdownMenuItem(value: n, child: Text('$n')),
-                        ],
-                        onChanged: (n) => setState(() {
-                          limit = n!;
-                          page = 0;
-                        }),
-                      ),
-                    ],
                   ],
                 ),
-                gap,
-                if (mobile)
-                  for (final s in visible) ...[
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: badge(Icons.apartment),
-                      title: Text(s.name, style: bold),
-                      subtitle: Text(s.entries.first.fields['City']!),
-                      onTap: () => choose(s),
-                    ),
-                    Wrap(
-                      spacing: 6,
+              ),
+              const Divider(),
+              if (mobile)
+                for (final s in visible) ...[
+                  ListTile(
+                    leading: badge(Icons.apartment),
+                    title: Text(s.name, style: bold),
+                    subtitle: Text(s.entries.first.fields['City'] ?? ''),
+                    onTap: () => choose(s),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 16, bottom: 8),
+                    child: Wrap(
+                      spacing: 4,
                       children: [for (int i = 0; i < 4; i++) controls(s, i)],
                     ),
-                    gap,
-                    const Divider(),
-                  ]
-                else
-                  Table(
-                    columnWidths: const {
-                      0: FixedColumnWidth(48),
-                      2: FractionColumnWidth(.13),
-                      3: FractionColumnWidth(.31),
-                      4: FractionColumnWidth(.15),
-                    },
-                    defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-                    border: TableBorder.all(color: const Color(0xffe4e9ef)),
-                    children: [
-                      TableRow(
-                        decoration: const BoxDecoration(
-                          color: Color(0xff405772),
+                  ),
+                  const Divider(),
+                ]
+              else
+                LayoutBuilder(
+                  builder: (context, space) => SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minWidth: space.maxWidth),
+                      child: DataTable(
+                        headingRowColor: const WidgetStatePropertyAll(
+                          tableHeader,
                         ),
-                        children: [
-                          for (final label in [
-                            '#',
-                            'SOCIETY',
-                            'EDIT',
-                            'SELECT',
-                            'SETTING',
-                          ])
-                            Padding(
-                              padding: const EdgeInsets.all(10),
-                              child: Text(
-                                label,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
+                        headingTextStyle: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xff3e564d),
+                        ),
+                        dividerThickness: 0.7,
+                        columns: const [
+                          DataColumn(label: Text('Sr. no.')),
+                          DataColumn(label: Text('Society')),
+                          DataColumn(label: Text('City')),
+                          DataColumn(label: Text('Edit')),
+                          DataColumn(label: Text('Select')),
+                          DataColumn(label: Text('Settings')),
+                        ],
+                        rows: [
+                          for (final (index, s) in visible.indexed)
+                            DataRow(
+                              cells: [
+                                DataCell(Text('${page * limit + index + 1}')),
+                                DataCell(
+                                  Text(
+                                    s.name,
+                                    style: const TextStyle(
+                                      color: accent,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  onTap: () => choose(s),
                                 ),
-                              ),
+                                DataCell(
+                                  Text(s.entries.first.fields['City'] ?? ''),
+                                ),
+                                DataCell(controls(s, 0)),
+                                DataCell(
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [controls(s, 1), controls(s, 2)],
+                                  ),
+                                ),
+                                DataCell(controls(s, 3)),
+                              ],
                             ),
                         ],
                       ),
-                      for (final (index, s) in visible.indexed)
-                        TableRow(
-                          children: [
-                            Center(child: Text('${page * limit + index + 1}')),
-                            InkWell(
-                              onTap: () => choose(s),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 24,
-                                ),
-                                child: Text(
-                                  s.name,
-                                  style: const TextStyle(
-                                    color: ink,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Center(child: controls(s, 0)),
-                            Wrap(
-                              alignment: WrapAlignment.center,
-                              children: [controls(s, 1), controls(s, 2)],
-                            ),
-                            Center(child: controls(s, 3)),
-                          ],
-                        ),
-                    ],
+                    ),
                   ),
-                if (results.isEmpty) const Text('No societies found'),
-                if (results.length > limit)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      IconButton(
-                        onPressed: page > 0
-                            ? () => setState(() => page--)
-                            : null,
-                        icon: const Icon(Icons.chevron_left),
-                      ),
-                      Text('${page + 1}'),
-                      IconButton(
-                        onPressed: (page + 1) * limit < results.length
-                            ? () => setState(() => page++)
-                            : null,
-                        icon: const Icon(Icons.chevron_right),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
+                ),
+              if (results.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('No societies found', style: TextStyle(color: muted)),
+                ),
+              tablePagination(
+                total: results.length,
+                page: page,
+                limit: limit,
+                onPage: (next) => setState(() => page = next),
+                onLimit: (next) => setState(() {
+                  limit = next;
+                  page = 0;
+                }),
+              ),
+            ],
           ),
         ),
       ],
@@ -639,38 +714,40 @@ class _DirectoryState extends State<Directory> {
       },
       child: Scaffold(
         key: shell,
+        backgroundColor: Colors.transparent,
         drawer: mobile
             ? Drawer(backgroundColor: side, child: sidebar(true))
             : null,
-        body: Row(
-          children: [
-            if (!mobile)
-              SizedBox(
-                width:
-                    MediaQuery.sizeOf(context).width.clamp(1350, 1900) * 0.17,
-                child: sidebar(false),
-              ),
-            Expanded(
-              child: Column(
-                children: [
-                  header(mobile),
-                  Expanded(
-                    child: SafeArea(
-                      top: false,
-                      child: active
-                          ? Navigator(
-                              key: pages,
-                              onGenerateRoute: (_) => MaterialPageRoute(
-                                builder: (_) => const Dashboard(),
-                              ),
-                            )
-                          : directory(mobile),
+        body: mintCanvas(
+          Row(
+            children: [
+              if (!mobile)
+                SizedBox(
+                  width: 240,
+                  child: sidebar(false),
+                ),
+              Expanded(
+                child: Column(
+                  children: [
+                    header(mobile),
+                    Expanded(
+                      child: SafeArea(
+                        top: false,
+                        child: active
+                            ? Navigator(
+                                key: pages,
+                                onGenerateRoute: (_) => MaterialPageRoute(
+                                  builder: (_) => const Dashboard(),
+                                ),
+                              )
+                            : directory(mobile),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -9,6 +9,7 @@ const cycles = {
 };
 const bases = [
   'Fixed',
+  'Variable',
   'Area',
   'Terrace',
   'Vehicle',
@@ -17,6 +18,55 @@ const bases = [
   'Meter',
   'Additional',
 ];
+
+List<String> ownerListField(Fields fields, String prefix) {
+  final values = <String>[];
+  for (var i = 1; i <= 5; i++) {
+    final value = (fields['$prefix $i'] ?? '').trim();
+    if (value.isNotEmpty) values.add(value);
+  }
+  return values;
+}
+
+List<String> ownerJoined(Fields fields) =>
+    ownerListField(fields, 'Joined owner');
+
+List<String> ownerNominees(Fields fields) => ownerListField(fields, 'Nominee');
+
+String normalizeWhatsappPhone(String raw) {
+  final digits = raw.replaceAll(RegExp(r'\D'), '');
+  if (digits.length == 10) return '91$digits';
+  return digits;
+}
+
+String whatsappOwnerMessage(Society society, Entry profile) {
+  final f = profile.fields;
+  final joined = ownerJoined(f);
+  final nominees = ownerNominees(f);
+  final lines = <String>[
+    society.name,
+    'Owner Profile',
+    'Flat: ${f['Flat'] ?? ''}',
+    'Name: ${f['Name'] ?? ''}',
+    if ((f['Start date'] ?? '').isNotEmpty) 'Start Date: ${f['Start date']}',
+    if ((f['Phone'] ?? '').isNotEmpty) 'Phone: ${f['Phone']}',
+    if ((f['Email'] ?? '').isNotEmpty) 'Email: ${f['Email']}',
+    if (joined.isNotEmpty) 'Joined Owners: ${joined.join(', ')}',
+    if (nominees.isNotEmpty) 'Nominees: ${nominees.join(', ')}',
+    if ((f['Address'] ?? '').isNotEmpty) 'Address: ${f['Address']}',
+  ];
+  return lines.join('\n');
+}
+
+Uri whatsappUri(String phone, String message) {
+  final digits = normalizeWhatsappPhone(phone);
+  final encoded = Uri.encodeComponent(message);
+  return Uri.parse(
+    digits.isEmpty
+        ? 'https://wa.me/?text=$encoded'
+        : 'https://wa.me/$digits?text=$encoded',
+  );
+}
 
 DateTime calendar(String value) {
   final parsed = DateTime.tryParse(value);
@@ -100,6 +150,7 @@ extension BillingRules on Society {
     int times(int n) => exactAmount(BigInt.from(rate) * BigInt.from(n), 1);
     switch (basis) {
       case 'Fixed':
+      case 'Variable':
         return rate;
       case 'Area':
       case 'Terrace':

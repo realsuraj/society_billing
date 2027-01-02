@@ -82,6 +82,16 @@ const schemas = <String, List<String>>{
     'Email?',
     'Address?',
     'Occupation?',
+    'Joined owner 1?',
+    'Joined owner 2?',
+    'Joined owner 3?',
+    'Joined owner 4?',
+    'Joined owner 5?',
+    'Nominee 1?',
+    'Nominee 2?',
+    'Nominee 3?',
+    'Nominee 4?',
+    'Nominee 5?',
   ],
   'Membership Category': ['Name', 'Fee', 'Notes?'],
   'Membership': [
@@ -217,10 +227,12 @@ class _RecordsState extends State<Records> {
                     constraints: BoxConstraints(minWidth: space.maxWidth),
                     child: DataTable(
                       headingRowColor: const WidgetStatePropertyAll(
-                        Color(0xff405772),
+                        tableHeader,
                       ),
+                      dividerThickness: 0.7,
                       headingTextStyle: const TextStyle(
-                        color: Colors.white,
+                        fontSize: 12.5,
+                        color: Color(0xff3e564d),
                         fontWeight: FontWeight.w600,
                       ),
                       columns: [
@@ -240,8 +252,12 @@ class _RecordsState extends State<Records> {
                               DataCell(
                                 IconButton(
                                   tooltip: 'Edit',
-                                  onPressed: () =>
-                                      go(context, Editor(kind, existing: e)),
+                                  onPressed: () => go(
+                                    context,
+                                    kind == owner
+                                        ? OwnerEditor(existing: e)
+                                        : Editor(kind, existing: e),
+                                  ),
                                   icon: const Icon(Icons.edit, color: green),
                                 ),
                               ),
@@ -273,7 +289,12 @@ class _RecordsState extends State<Records> {
             ),
       ]),
       action: FloatingActionButton.extended(
-        onPressed: () => go(context, Editor(kind, preset: widget.filter)),
+        onPressed: () => go(
+          context,
+          kind == owner
+              ? OwnerEditor(preset: widget.filter)
+              : Editor(kind, preset: widget.filter),
+        ),
         icon: const Icon(Icons.add),
         label: const Text('Add'),
       ),
@@ -359,9 +380,21 @@ class Detail extends StatelessWidget {
                 go(context, Report('Member Ledger', unit: item.name)),
             child: const Text('Bills and receipts'),
           ),
+        if (item.kind == owner)
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(foregroundColor: _whatsappGreen),
+            onPressed: () => showOwnerWhatsappDialog(context, s, item),
+            icon: const Icon(Icons.share),
+            label: const Text('Share on WhatsApp'),
+          ),
       ]),
       action: FloatingActionButton.extended(
-        onPressed: () => go(context, Editor(item.kind, existing: item)),
+        onPressed: () => go(
+          context,
+          item.kind == owner
+              ? OwnerEditor(existing: item)
+              : Editor(item.kind, existing: item),
+        ),
         icon: const Icon(Icons.edit_outlined),
         label: const Text('Edit'),
       ),
@@ -492,6 +525,8 @@ class _EditorState extends State<Editor> {
           ? (kind == 'Journal'
                 ? 'One ledger,amount per line. Negative for credit.'
                 : 'One ledger,positive rupees per line. Use Other income for sales or General expense for purchases.')
+          : kind == charge && key == 'Rate' && data['Basis'] == 'Variable'
+          ? 'Use 0 to ask for manual entry per flat in Allocate Charges'
           : null,
       suffixIcon: date ? const Icon(Icons.calendar_today_outlined) : null,
     );
@@ -545,12 +580,25 @@ class _EditorState extends State<Editor> {
               child: Text(v, overflow: TextOverflow.ellipsis),
             ),
         ],
-        onChanged: (v) => data[key] = v!,
+        onChanged: (v) {
+          setState(() {
+            data[key] = v!;
+            if (kind == charge && key == 'Basis' && v == 'Variable') {
+              if ((data['Rate'] ?? '').trim().isEmpty) data['Rate'] = '0';
+            }
+          });
+        },
       );
     }
     return TextFormField(
       maxLines: ['Rows', 'Statement'].contains(key) ? 5 : 1,
-      key: ValueKey(date ? data[key].toString() + key : key),
+      key: ValueKey(
+        date
+            ? data[key].toString() + key
+            : (kind == charge && key == 'Rate'
+                  ? '$key:${data['Basis']}'
+                  : key),
+      ),
       initialValue: data[key],
       decoration: decoration,
       validator: validate,

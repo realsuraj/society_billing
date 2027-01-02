@@ -179,6 +179,38 @@ class Opening extends Command {
   const Opening(this.unit, this.amount);
 }
 
+class OpeningEntry {
+  final String unit;
+  final int principal, interest, advance;
+  const OpeningEntry(this.unit, this.principal, this.interest, this.advance);
+}
+
+class SetOpeningAccounts extends Command {
+  final List<OpeningEntry> items;
+  final bool allowAfterTransactions;
+  const SetOpeningAccounts(
+    this.items, {
+    this.allowAfterTransactions = false,
+  });
+}
+
+class ImportOwners extends Command {
+  final List<Fields> rows;
+  final bool updateExisting;
+  const ImportOwners(this.rows, {this.updateExisting = false});
+}
+
+class AllocationInput {
+  final Fields fields;
+  final int? id;
+  const AllocationInput(this.fields, [this.id]);
+}
+
+class SaveAllocations extends Command {
+  final List<AllocationInput> items;
+  const SaveAllocations(this.items);
+}
+
 class Reconcile extends Command {
   final int number;
   final String bank;

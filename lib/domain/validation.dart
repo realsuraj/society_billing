@@ -90,6 +90,33 @@ extension MasterRules on Society {
         if (value('Terrace').isNotEmpty) paise(value('Terrace'));
       case owner:
         needed(['Flat', 'Name', 'Start date']);
+        for (final (prefix, label) in [
+          ('Joined owner ', 'joined owners'),
+          ('Nominee ', 'nominees'),
+        ]) {
+          for (final key in f.keys.where((k) => k.startsWith(prefix))) {
+            final index = int.tryParse(key.substring(prefix.length)) ?? 0;
+            require(
+              index >= 1 && index <= 5,
+              'Maximum 5 $label allowed',
+            );
+          }
+        }
+        if (value('Phone').isNotEmpty) {
+          final digits = value('Phone').replaceAll(RegExp(r'\D'), '');
+          require(
+            RegExp(r'^[0-9+\-\s()]+$').hasMatch(value('Phone')) &&
+                digits.length >= 7 &&
+                digits.length <= 15,
+            'Enter a valid phone number',
+          );
+        }
+        if (value('Email').isNotEmpty) {
+          require(
+            RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value('Email')),
+            'Enter a valid email address',
+          );
+        }
         require(
           !others.any(
             (e) => sameUnit(e) && e.fields['Start date'] == f['Start date'],
@@ -114,8 +141,11 @@ extension MasterRules on Society {
           'Create a new charge to change an allocated calculation basis',
         );
         require(
-          bases.contains(f['Basis']) && paise(value('Rate')) > 0,
-          'Choose a valid basis and positive rate',
+          bases.contains(f['Basis']) &&
+              (f['Basis'] == 'Variable'
+                  ? paise(value('Rate')) >= 0
+                  : paise(value('Rate')) > 0),
+          'Choose a valid basis and ${f['Basis'] == 'Variable' ? 'non-negative' : 'positive'} rate',
         );
         if (f['Basis'] == 'Progressive') {
           needed(['Tier rates']);
@@ -249,5 +279,48 @@ extension MasterRules on Society {
       case 'Loan & Lien':
         needed(['Flat', 'Lender', 'Start date']);
     }
+  }
+}
+
+typedef OpeningSummary = ({
+  int principal,
+  int interest,
+  int advance,
+  int net,
+  bool posted,
+  bool locked,
+});
+
+extension OpeningAccountRules on Society {
+  OpeningSummary openingFor(int year, String unit) {
+    final rows = books(year).where((v) => v.unit == unit).toList();
+    var principal = 0, interest = 0, advance = 0;
+    var hasOpening = false;
+    for (final v in rows.where((v) => v.type == 'Opening')) {
+      hasOpening = true;
+      final d = v.details;
+      if (d.containsKey('principal') ||
+          d.containsKey('interest') ||
+          d.containsKey('advance')) {
+        principal += int.tryParse(d['principal'] ?? '0') ?? 0;
+        interest += int.tryParse(d['interest'] ?? '0') ?? 0;
+        advance += int.tryParse(d['advance'] ?? '0') ?? 0;
+      } else {
+        final amount = v.lines[debt] ?? 0;
+        if (amount > 0) {
+          principal += amount;
+        } else {
+          advance -= amount;
+        }
+      }
+    }
+    return (
+      principal: principal,
+      interest: interest,
+      advance: advance,
+      net: principal + interest - advance,
+      posted: hasOpening,
+      locked: rows.isNotEmpty,
+    );
   }
 }

@@ -122,24 +122,24 @@ class _BillingState extends State<Billing> {
 
 Widget summary(String label, int amount) => box(
   Padding(
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white70)),
-        const SizedBox(height: 6),
+        Text(label, style: const TextStyle(color: muted, fontSize: 13)),
+        const SizedBox(height: 4),
         Text(
           money(amount),
           style: const TextStyle(
-            fontSize: 28,
-            color: Colors.white,
+            fontSize: 26,
+            color: navy,
             fontWeight: FontWeight.bold,
           ),
         ),
       ],
     ),
   ),
-  color: navy,
+  color: Colors.white,
 );
 List<Widget> lines(Voucher v) => [
   for (final e in v.lines.entries)
@@ -643,6 +643,12 @@ pw.Document registerPdf(
     'Invalid register scope',
   );
   final pdf = pw.Document();
+  if (rows.every((v) => v.type == 'Bill')) {
+    for (final v in rows) {
+      pdf.addPage(buildBillPdfPage(s, v, asOf: asOf));
+    }
+    return pdf;
+  }
   pdf.addPage(
     pw.MultiPage(
       build: (_) => [
@@ -657,10 +663,6 @@ pw.Document registerPdf(
           if (v.payable)
             pw.Text('Due INR ${decimal(s.balance(v, asOf: asOf))}'),
         ],
-        if (rows.every((v) => v.type == 'Bill'))
-          pw.Text(
-            'Billed INR ${decimal(rows.fold<int>(0, (n, v) => n + v.amount))}',
-          ),
       ],
     ),
   );
@@ -689,23 +691,95 @@ class Document extends StatelessWidget {
     return frame(
       context,
       title,
-      body([
-        summary('${v.unit}   •   ${v.date}', v.amount),
-        heading(v.memo),
-        if (audit != null) Text('${audit['actor']} • ${audit['time']}'),
-        if (asOf != null) Text('As of $asOf'),
-        if (v.details.containsKey('reason')) Text(v.details['reason']!),
-        box(Column(children: lines(v))),
-        if (v.payable) ...[
-          heading('Outstanding   ${money(s.balance(v, asOf: asOf))}'),
-          if (asOf == null && !s.closed(w.year) && s.balance(v) > 0)
-            FilledButton(
-              onPressed: () => go(context, Editor('Receipt', bill: v)),
-              child: const Text('Record Receipt'),
+      Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 840),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 100),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+        if (v.type == 'Bill') ...[
+          panel(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 10,
+                runSpacing: 8,
+                children: [
+                  Text(
+                    'Outstanding   ${money(s.balance(v, asOf: asOf))}',
+                    style: bold.copyWith(fontSize: 15),
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (asOf == null && !s.closed(w.year) && s.balance(v) > 0)
+                        FilledButton(
+                          onPressed: () =>
+                              go(context, Editor('Receipt', bill: v)),
+                          child: const Text('Record Receipt'),
+                        ),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.picture_as_pdf_outlined),
+                        label: const Text('Print / Save PDF'),
+                        onPressed: () async {
+                          try {
+                            final pdf = pw.Document();
+                            pdf.addPage(buildBillPdfPage(s, v, asOf: asOf));
+                            await Printing.layoutPdf(
+                              name: '${v.type}-${v.number}.pdf',
+                              onLayout: (_) => pdf.save(),
+                            );
+                          } catch (e) {
+                            if (context.mounted) {
+                              message(context, 'Unable to print PDF');
+                            }
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
+          ),
           gap,
+          MaintenanceBillPreview(s, v, asOf: asOf),
+          gap,
+          if (audit != null) Text('${audit['actor']} • ${audit['time']}'),
+          if (asOf != null) Text('As of $asOf'),
+          box(
+            ExpansionTile(
+              title: const Text('Journal entries'),
+              initiallyExpanded: true,
+              children: lines(v),
+            ),
+          ),
           for (final r in rows.where((r) => r.appliedTo(v.number) != 0))
             tile(context, r, asOf: asOf),
+        ] else ...[
+          summary('${v.unit}   •   ${v.date}', v.amount),
+          heading(v.memo),
+          if (audit != null) Text('${audit['actor']} • ${audit['time']}'),
+          if (asOf != null) Text('As of $asOf'),
+          if (v.details.containsKey('reason')) Text(v.details['reason']!),
+          box(Column(children: lines(v))),
+          if (v.payable) ...[
+            heading('Outstanding   ${money(s.balance(v, asOf: asOf))}'),
+            if (asOf == null && !s.closed(w.year) && s.balance(v) > 0)
+              FilledButton(
+                onPressed: () => go(context, Editor('Receipt', bill: v)),
+                child: const Text('Record Receipt'),
+              ),
+            gap,
+            for (final r in rows.where((r) => r.appliedTo(v.number) != 0))
+              tile(context, r, asOf: asOf),
+          ],
         ],
         if (s.canReverseType(v) && asOf == null && !s.closed(w.year))
           if (reversed)
@@ -755,49 +829,56 @@ class Document extends StatelessWidget {
               },
               child: Text('Reverse ${v.type.toLowerCase()}'),
             ),
-        gap,
-        OutlinedButton.icon(
-          icon: const Icon(Icons.picture_as_pdf_outlined),
-          label: const Text('Print / Save PDF'),
-          onPressed: () async {
-            try {
-              final pdf = pw.Document();
-              pdf.addPage(
-                pw.MultiPage(
-                  build: (_) => [
-                    pw.Header(
-                      text: v.details['society'] ?? audit?['society'] ?? s.name,
-                    ),
-                    pw.Text('$title    ${v.date}   ${v.unit}'),
-                    pw.SizedBox(height: 16),
-                    pw.Text(v.memo),
-                    if (v.payable)
-                      pw.Text(
-                        'Outstanding INR ${decimal(s.balance(v, asOf: asOf))}  ${asOf ?? ""}',
+        if (v.type != 'Bill') ...[
+          gap,
+          OutlinedButton.icon(
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            label: const Text('Print / Save PDF'),
+            onPressed: () async {
+              try {
+                final pdf = pw.Document();
+                pdf.addPage(
+                  pw.MultiPage(
+                    build: (_) => [
+                      pw.Header(
+                        text:
+                            v.details['society'] ?? audit?['society'] ?? s.name,
                       ),
-                    if (v.details.containsKey('reason'))
-                      pw.Text(v.details['reason']!),
-                    pw.Divider(),
-                    for (final e in v.lines.entries)
-                      pw.Text(
-                        '${e.key}    INR ${decimal(e.value.abs())}  ${e.value > 0 ? 'DR' : 'CR'}',
-                      ),
-                    pw.Divider(),
-                    pw.Text('Total INR ${decimal(v.amount)}'),
-                    if (reversed) pw.Text('REVERSED'),
-                  ],
-                ),
-              );
-              await Printing.layoutPdf(
-                name: '${v.type}-${v.number}.pdf',
-                onLayout: (_) => pdf.save(),
-              );
-            } catch (e) {
-              if (context.mounted) message(context, 'Unable to print PDF');
-            }
-          },
+                      pw.Text('$title    ${v.date}   ${v.unit}'),
+                      pw.SizedBox(height: 16),
+                      pw.Text(v.memo),
+                      if (v.payable)
+                        pw.Text(
+                          'Outstanding INR ${decimal(s.balance(v, asOf: asOf))}  ${asOf ?? ""}',
+                        ),
+                      if (v.details.containsKey('reason'))
+                        pw.Text(v.details['reason']!),
+                      pw.Divider(),
+                      for (final e in v.lines.entries)
+                        pw.Text(
+                          '${e.key}    INR ${decimal(e.value.abs())}  ${e.value > 0 ? 'DR' : 'CR'}',
+                        ),
+                      pw.Divider(),
+                      pw.Text('Total INR ${decimal(v.amount)}'),
+                      if (reversed) pw.Text('REVERSED'),
+                    ],
+                  ),
+                );
+                await Printing.layoutPdf(
+                  name: '${v.type}-${v.number}.pdf',
+                  onLayout: (_) => pdf.save(),
+                );
+              } catch (e) {
+                if (context.mounted) message(context, 'Unable to print PDF');
+              }
+            },
+          ),
+        ],
+              ],
+            ),
+          ),
         ),
-      ]),
+      ),
     );
   }
 }
